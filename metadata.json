@@ -1,0 +1,6 @@
+{
+  "name": "Let's Chat",
+  "description": "Real-time messaging rooms and synced Web Companion sessions powered by Firebase.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

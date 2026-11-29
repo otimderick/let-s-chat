@@ -1,0 +1,107 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated PulseChat user profile.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the user." },
+        "displayName": { "type": "string", "description": "User display name." },
+        "email": { "type": "string", "description": "User email address (owner-private)." },
+        "photoUrl": { "type": "string", "description": "Optional avatar URL." },
+        "statusMessage": { "type": "string", "description": "Optional short status message." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "displayName", "createdAt", "updatedAt"]
+    },
+    "WebSession": {
+      "title": "WebSession",
+      "description": "Synced PulseChat Web Companion session started by the user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "label": { "type": "string", "description": "Workspace or browser label (e.g., Chrome Desktop)." },
+        "pairingCode": { "type": "string", "description": "Immutable session pairing code." },
+        "webUrl": { "type": "string", "description": "Companion web session URL." },
+        "status": { "type": "string", "enum": ["ACTIVE", "PAUSED"], "description": "Current session sync state." },
+        "roomId": { "type": "string", "description": "Optional linked chat room ID." },
+        "roomName": { "type": "string", "description": "Optional linked chat room name." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "label", "pairingCode", "webUrl", "status", "createdAt", "updatedAt"]
+    },
+    "ChatRoom": {
+      "title": "ChatRoom",
+      "description": "Real-time PulseChat room shared across members.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "description": "Creator Firebase Auth UID." },
+        "name": { "type": "string", "description": "Room display name." },
+        "topic": { "type": "string", "description": "Room topic or subtitle." },
+        "inviteCode": { "type": "string", "description": "6-8 character room invite code." },
+        "accentKey": { "type": "string", "enum": ["cyan", "indigo", "coral", "amber"], "description": "Visual accent token." },
+        "memberUids": { "type": "array", "description": "Bounded list of member UIDs (max 50)." },
+        "lastMessageText": { "type": "string", "description": "Preview of the latest message." },
+        "lastSenderName": { "type": "string", "description": "Display name of the latest sender." },
+        "messageCount": { "type": "integer", "description": "Total messages sent in the room." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update (FieldValue.serverTimestamp())." }
+      },
+      "required": ["ownerId", "name", "topic", "inviteCode", "accentKey", "memberUids", "lastMessageText", "lastSenderName", "messageCount", "createdAt", "updatedAt"]
+    },
+    "RoomInvite": {
+      "title": "RoomInvite",
+      "description": "Direct-lookup invite mapping from invite code to roomId.",
+      "type": "object",
+      "properties": {
+        "roomId": { "type": "string", "description": "Target ChatRoom document ID." },
+        "ownerId": { "type": "string", "description": "Room owner UID." },
+        "roomName": { "type": "string", "description": "Room display name." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation (FieldValue.serverTimestamp())." }
+      },
+      "required": ["roomId", "ownerId", "roomName", "createdAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Message inside a PulseChat room with denormalized memberUids.",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string", "description": "Sender Firebase Auth UID." },
+        "senderName": { "type": "string", "description": "Sender display name." },
+        "text": { "type": "string", "description": "Message body." },
+        "kind": { "type": "string", "enum": ["TEXT", "WEB_LINK", "SYSTEM"], "description": "Message type." },
+        "pinned": { "type": "boolean", "description": "Whether the message is pinned." },
+        "reactionCount": { "type": "integer", "description": "Pulse reaction count." },
+        "memberUids": { "type": "array", "description": "Denormalized room member UIDs for local rule evaluation." },
+        "webSessionUrl": { "type": "string", "description": "Optional attached web session link." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update (FieldValue.serverTimestamp())." }
+      },
+      "required": ["senderId", "senderName", "text", "kind", "pinned", "reactionCount", "memberUids", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile document keyed by Firebase Auth UID."
+    },
+    "/users/{userId}/web_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/WebSession" },
+      "description": "User-owned synced Web Companion sessions."
+    },
+    "/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/ChatRoom" },
+      "description": "Multi-user chat rooms gated by memberUids."
+    },
+    "/room_invites/{inviteCode}": {
+      "schema": { "$ref": "#/entities/RoomInvite" },
+      "description": "Single-document invite lookup keyed by inviteCode."
+    },
+    "/rooms/{roomId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Real-time chat messages within a room."
+    }
+  }
+}
